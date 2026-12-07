@@ -261,6 +261,8 @@ class StockPredictionClaude:
 
         # Processing tool calls
         while response.stop_reason == "tool_use":
+            # All tool results for one assistant turn must go back in a single user message
+            tool_results = []
             for content_block in response.content:
                 if content_block.type == "tool_use":
                     tool_name = content_block.name
@@ -272,18 +274,14 @@ class StockPredictionClaude:
                     # Executing the function
                     tool_result = self.execute_tool(tool_name, tool_input)
                     
-                    # Adding the result to the messages
-                    messages.append({
-                        "role": "user",
-                        "content": [
-                            {
-                                "type": "tool_result",
-                                "tool_use_id": tool_use_id,
-                                "content": json.dumps(tool_result, default=str, ensure_ascii=False)
-                            }
-                        ]
+                    tool_results.append({
+                        "type": "tool_result",
+                        "tool_use_id": tool_use_id,
+                        "content": json.dumps(tool_result, default=str, ensure_ascii=False)
                     })
-            
+
+            messages.append({"role": "user", "content": tool_results})
+
             # Repeat request to Claude with the results
             response = self.client.messages.create(
                 model=self.model,
