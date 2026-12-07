@@ -7,6 +7,10 @@ from typing import Dict, List, Any
 
 class StockPredictionClaude:
 
+    # Output limit per request (thinking + text). Requests are streamed, so a
+    # high value is safe; the model writes only as much as it needs.
+    MAX_TOKENS = 64000
+
     def __init__(self, api_key: str, model: str = None):
         """
         Claude client initialization with API-key
@@ -240,24 +244,11 @@ class StockPredictionClaude:
         #"""
         
         tools = self.create_tools_definition()
-        
+        messages = [{"role": "user", "content": initial_prompt}]
+
         # First request to Claude
-        response = self.client.messages.create(
-            model=self.model,
-            max_tokens=1000,
-            tools=tools,
-            messages=[
-                {
-                    "role": "user",
-                    "content": initial_prompt
-                }
-            ]
-        )
-        
-        messages = [
-            {"role": "user", "content": initial_prompt},
-            {"role": "assistant", "content": response.content}
-        ]
+        response = self._create_message(tools, messages)
+        messages.append({"role": "assistant", "content": response.content})
 
         # Processing tool calls
         while response.stop_reason == "tool_use":
@@ -283,23 +274,47 @@ class StockPredictionClaude:
             messages.append({"role": "user", "content": tool_results})
 
             # Repeat request to Claude with the results
-            response = self.client.messages.create(
-                model=self.model,
-                max_tokens=2000,
-                tools=tools,
-                messages=messages
-            )
-            
+            response = self._create_message(tools, messages)
             messages.append({"role": "assistant", "content": response.content})
-        
+
         # Returning the final response
-        
-        final_response = ""
-        for block in response.content:
-            if hasattr(block, 'text'):
-                final_response += block.text
+        final_response = "".join(
+            block.text for block in response.content if block.type == "text"
+        )
+        if not final_response.strip():
+            raise RuntimeError(
+                f"Claude returned no analysis text (stop_reason: {response.stop_reason})"
+            )
 
         return final_response
+
+    def _create_message(self, tools: List[Dict], messages: List[Dict]):
+        """
+        Sends one request to Claude and returns the complete response.
+
+        Streams the response so a large max_tokens doesn't hit the SDK's
+        timeout guard for long non-streaming requests. Raises if the response
+        was cut off or declined, so an incomplete report is never saved as a
+        successful one.
+        """
+        with self.client.messages.stream(
+            model=self.model,
+            # Thinking is always on for this model and counts toward max_tokens,
+            # so a small limit can be used up before any report text is written.
+            max_tokens=self.MAX_TOKENS,
+            tools=tools,
+            messages=messages,
+        ) as stream:
+            response = stream.get_final_message()
+
+        if response.stop_reason == "max_tokens":
+            raise RuntimeError(
+                f"Claude's response was cut off at the {self.MAX_TOKENS}-token limit"
+            )
+        if response.stop_reason == "refusal":
+            raise RuntimeError("Claude declined to complete this analysis")
+
+        return response
 
 def main():
     print("=== STOCK PRICE PREDICTION WITH CLAUDE ===")
