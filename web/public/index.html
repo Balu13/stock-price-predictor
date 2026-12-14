@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Stock Price Predictor</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>Stock Price Predictor</h1>
+    <span id="engine" class="pill">engine: checking…</span>
+    <span id="model" class="pill muted"></span>
+  </header>
+
+  <main>
+    <aside>
+      <section class="card">
+        <h2>Run analysis</h2>
+        <label>Anthropic API key
+          <input id="apiKey" type="password" autocomplete="off" placeholder="sk-ant-… (optional if set on the server)">
+        </label>
+        <label>Prediction horizon, days
+          <input id="days" type="number" min="1" value="30">
+        </label>
+        <p id="daysWarn" class="warn" hidden>Predictions beyond 365 days may be less accurate.</p>
+        <label>Tickers (stocks.txt, one per line)
+          <textarea id="tickers" rows="6" spellcheck="false"></textarea>
+        </label>
+        <div class="row">
+          <button id="save" class="secondary">Save list</button>
+          <button id="run">Analyze</button>
+          <button id="stop" class="danger" hidden>Stop</button>
+        </div>
+        <p id="formMsg" class="muted"></p>
+      </section>
+
+      <section class="card">
+        <h2>Progress</h2>
+        <ol id="progress" class="progress"></ol>
+      </section>
+
+      <section class="card">
+        <h2>Reports <button id="refresh" class="link">refresh</button></h2>
+        <ul id="reports" class="reports"></ul>
+      </section>
+    </aside>
+
+    <section class="card viewer">
+      <div class="viewer-head">
+        <h2 id="viewerTitle">Report</h2>
+        <span id="viewerMeta" class="muted"></span>
+      </div>
+      <details id="thinkingBox" hidden>
+        <summary>Claude's reasoning (summary)</summary>
+        <pre id="thinking"></pre>
+      </details>
+      <article id="report" class="report"><p class="muted">Run an analysis or pick a saved report.</p></article>
+    </section>
+  </main>
+
+  <script src="/vendor/marked.js"></script>
+  <script src="/vendor/purify.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

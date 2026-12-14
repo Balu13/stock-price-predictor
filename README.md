@@ -1,33 +1,47 @@
 # stock-price-predictor
 Claude's technical analysis of stocks and price prediction using data from Yahoo Finance
 
+## Architecture
+
+The project has two parts:
+
+- **`engine/`** (Rust) is the data engine. It fetches prices and company details from Yahoo Finance and computes the indicators: daily returns, volatility, SMA 20/50, RSI-14, MACD 12/26/9 and Bollinger Bands 20/2σ. It serves them over HTTP on `127.0.0.1:8787`.
+- **`web/`** (Node.js) is the web interface and the Claude agent. It runs the tool-use loop with the official Anthropic SDK, calls the Rust engine for each tool Claude requests, streams progress to the browser and saves the reports.
+
 ## Setup
 
-```
-pip install -r requirements.txt
-```
+You need [Rust](https://rustup.rs/) (stable), Node.js 20 or newer, and an Anthropic API key.
 
-You need an Anthropic API key.
+```
+cd web
+npm install
+```
 
 ## Usage
 
-Put stock symbols into `stocks.txt` file, one per line:
+1. Start the data engine (keep it running):
 
-```
-NVDA
-MSFT
-PLTR
-```
+   ```
+   cd engine
+   cargo run --release
+   ```
 
-Run the program from the repository folder:
+2. In a second terminal, start the web server:
 
-```
-python Agent.py
-```
+   ```
+   cd web
+   npm start
+   ```
 
-It asks for your API key and the prediction horizon in days (press Enter for the default of 30). Claude then fetches the data it needs through tool calls (price history and company info, S&P 500 / Nasdaq / VIX, and RSI, MACD and Bollinger Bands) and writes its analysis.
+3. Open http://localhost:3000.
 
-The program will create a text file per each stock with the name formatted like `<symbol>_YYYYMMDD_HHMMSS.txt` in the `predictions` folder. If the analysis of a stock fails, the file is named `<symbol>_YYYYMMDD_HHMMSS_ERROR.txt` and contains the error message.
+In the page, enter your API key and the prediction horizon in days (30 by default), check the ticker list and click **Analyze**. The ticker list is `stocks.txt`, one symbol per line; **Save list** writes your edits back to that file. The API key field can stay empty if `ANTHROPIC_API_KEY` is set for the web server.
+
+While a stock is analyzed, the page shows the tools Claude calls (price history and company info, S&P 500 / Nasdaq / VIX, and RSI, MACD and Bollinger Bands), a summary of its reasoning and the report as it's written.
+
+Each stock gets a text file in the `predictions` folder named `<symbol>_YYYYMMDD_HHMMSS.txt`. If the analysis of a stock fails, the file is named `<symbol>_YYYYMMDD_HHMMSS_ERROR.txt` and contains the error message. The **Reports** list in the page opens any saved report, including ones made by earlier versions.
+
+Optional environment variables: `ENGINE_PORT` (engine port, default 8787), `PORT` (web port, default 3000), `ENGINE_URL` (where the web server finds the engine, default `http://127.0.0.1:8787`).
 
 ## Example report
 

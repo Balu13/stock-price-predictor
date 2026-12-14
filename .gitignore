@@ -3,3 +3,5 @@
 *.pyproj
 
 predictions/
+engine/target/
+web/node_modules/
