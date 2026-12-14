@@ -1,6 +1,8 @@
 # stock-price-predictor
 Claude's technical analysis of stocks and price prediction using data from Yahoo Finance
 
+This is the web interface version (Rust + Node.js). The console version (Python) is on the [`main` branch](https://github.com/Balu13/stock-price-predictor/tree/main).
+
 ## Architecture
 
 The project has two parts:
